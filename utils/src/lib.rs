@@ -1,5 +1,11 @@
 use std::fs;
 
+pub mod coordinate_2d;
+pub mod coordinate_3d;
+pub mod coordinate_generic;
+
+pub mod network;
+
 pub fn read_input(day: u32, test: bool) -> String {
     let suffix = if test { "_test" } else { "" };
     let path = format!(
