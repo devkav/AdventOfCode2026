@@ -1,3 +1,3 @@
-pub fn run(input: &str) -> usize {
+pub fn run(_input: &str) -> usize {
     return 0;
 }

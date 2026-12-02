@@ -1,5 +1,5 @@
-use std::env;
 use std::collections::HashMap;
+use std::env;
 
 const NUM_HIGHEST: usize = 3;
 
@@ -19,10 +19,12 @@ pub fn run(input: &str, reverse: bool) -> u32 {
     }
 
     let mut values_sorted: Vec<u32> = counts.keys().copied().collect();
-    values_sorted.sort_by(|a, b| counts.get(if reverse {a} else {b}).unwrap().cmp(counts.get(if reverse {b} else {a}).unwrap()));
-    let sum: u32 = values_sorted.iter().take(NUM_HIGHEST).product();
+    values_sorted.sort_by(|a, b| {
+        let ord = counts[b].cmp(&counts[a]);
+        return if reverse {ord} else {ord.reverse()};
+    });
 
-    return sum;
+    return values_sorted.iter().take(NUM_HIGHEST).product();
 }
 
 fn main() {
