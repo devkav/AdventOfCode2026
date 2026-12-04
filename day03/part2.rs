@@ -52,7 +52,6 @@ pub fn run(input: &str) -> usize {
             let end_corner_x = end_corner_x as usize;
             let end_corner_y = end_corner_y as usize;
 
-
             if grid.get(start_corner_x, start_corner_y) != Some(&true) || grid.get(end_corner_x, end_corner_y) != Some(&true) {
                 continue
             }
