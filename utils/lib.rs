@@ -3,7 +3,7 @@ use std::fs;
 pub mod coordinate_2d;
 pub mod coordinate_3d;
 pub mod coordinate_generic;
-
+pub mod grid_2d;
 pub mod network;
 
 pub fn read_input(day: u32, test: bool) -> String {
