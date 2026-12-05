@@ -1,42 +1,36 @@
-use std::collections::HashMap;
-
 pub fn run(input: &str) -> usize {
     let line: String = input.split_whitespace().collect();
     let line = line.trim();
-    let mut sequence_length = 1;
-    let mut wildcard_assignments: HashMap<usize, char> = HashMap::new();
     let mut i = 0;
+    let mut start_offset = 0;
+    let mut sequence_length = 1;
+    let mut target = '?';
 
-    while i < line.len() {
-        let char = line.chars().nth(i).unwrap();
-        let sequence_index = i % sequence_length;
-        let mut sequence_instruction = line.chars().nth(sequence_index).unwrap();
+    while start_offset < sequence_length {
+        let char = line.chars().nth(start_offset + (sequence_length * i));
 
-        if sequence_instruction == '?' && let Some(wildcard_assignment) = wildcard_assignments.get(&sequence_index) {
-            sequence_instruction = wildcard_assignment.clone();
+        if i >= line.len() || char == None {
+            target = '?';
+            i = 0;
+            start_offset += 1;
+            continue;
         }
 
-        let sequence_instruction = sequence_instruction; // Remove mut
+        let char = char.unwrap();
 
-        if sequence_instruction == char {
+        if char == target || char == '?' || target == '?' {
+            if target == '?' {
+                target = char;
+            }
+
             i += 1;
             continue;
-        }
-
-        if sequence_instruction == '?' {
-            // Char must not be ? since seq != char
-            wildcard_assignments.insert(sequence_index, char);
-        } else if char != '?' {
-            // TODO: Probably a better way to calculate what the new sequence length
-            // should be instead of trying all sizes
+        } else {
             sequence_length += 1;
-            wildcard_assignments.clear();
             i = 0;
+            target = '?';
             continue;
         }
-
-        i += 1;
-
     }
 
     return sequence_length;
