@@ -1,4 +1,3 @@
-
 // Let n be the size of the sequence
 // Confirm every nth character is the same (or a ?)
 // Once all those are confirmed, slide the "window" over by 1 so that we check all chars
@@ -45,7 +44,7 @@ pub fn run(input: &str) -> usize {
             i += 1;
             continue;
         } else {
-            // Current char does not match previous chars! 
+            // Current char does not match previous chars!
             // Widen sequence and try again...
             sequence_length += 1;
             i = 0;

@@ -14,7 +14,9 @@ pub fn run(input: &str) -> usize {
             let sequence_index = i % sequence_length;
             let mut sequence_instruction = line.chars().nth(sequence_index).unwrap();
 
-            if sequence_instruction == '?' && let Some(wildcard_assignment) = wildcard_assignments.get(&sequence_index) {
+            if sequence_instruction == '?'
+                && let Some(wildcard_assignment) = wildcard_assignments.get(&sequence_index)
+            {
                 sequence_instruction = wildcard_assignment.clone();
             }
 

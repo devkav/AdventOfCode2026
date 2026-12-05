@@ -22,13 +22,11 @@ impl<T: Clone> Grid2D<T> {
 
     pub fn get(&self, x: usize, y: usize) -> Option<&T> {
         match &self.cells.get(y) {
-            Some(row) => {
-                match row.get(x) {
-                    Some(value) => Some(value),
-                    None => None
-                }
+            Some(row) => match row.get(x) {
+                Some(value) => Some(value),
+                None => None,
             },
-            None => None
+            None => None,
         }
     }
 }

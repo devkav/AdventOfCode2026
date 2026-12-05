@@ -13,7 +13,7 @@ pub fn run(input: &str) -> usize {
         for (x, char) in line.chars().enumerate() {
             if char == '#' {
                 grid.set(x, y, true);
-                points.push(Coordinate2D {x, y});
+                points.push(Coordinate2D { x, y });
             }
         }
     }
@@ -30,8 +30,8 @@ pub fn run(input: &str) -> usize {
 
             for j in 0..3 {
                 // Basically just check all 3 other corners without hardcoding
-                let current_x = if j % 2 == 0 {x + i} else {x};
-                let current_y = if j > 0      {y + i} else {y};
+                let current_x = if j % 2 == 0 { x + i } else { x };
+                let current_y = if j > 0 { y + i } else { y };
 
                 if grid.get(current_x, current_y) != Some(&true) {
                     valid_corners = false;

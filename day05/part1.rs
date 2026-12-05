@@ -4,7 +4,7 @@ use regex::Regex;
 
 fn append(display: &str, value: &str) -> String {
     if display == "0" {
-        return value.to_string(); 
+        return value.to_string();
     }
 
     return format!("{display}{value}");

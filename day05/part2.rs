@@ -4,7 +4,7 @@ use regex::Regex;
 
 fn append(display: &str, value: &str) -> String {
     if display == "0" {
-        return value.to_string(); 
+        return value.to_string();
     }
 
     return format!("{display}{value}");
@@ -79,7 +79,7 @@ pub fn run(input: &str) -> usize {
 
     while queue.len() > 0 {
         let current = queue.pop().unwrap();
-        
+
         if !presses.contains_key(&current) {
             presses.insert(current.clone(), HashMap::new());
         }
@@ -98,7 +98,10 @@ pub fn run(input: &str) -> usize {
                 continue;
             }
 
-            presses.entry(current.to_string()).or_default().insert(i, result.clone());
+            presses
+                .entry(current.to_string())
+                .or_default()
+                .insert(i, result.clone());
             queue.push(result);
             visited.insert(value);
         }

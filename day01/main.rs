@@ -21,7 +21,7 @@ pub fn run(input: &str, reverse: bool) -> u32 {
     let mut values_sorted: Vec<u32> = counts.keys().copied().collect();
     values_sorted.sort_by(|a, b| {
         let ord = counts[b].cmp(&counts[a]);
-        return if reverse {ord} else {ord.reverse()};
+        return if reverse { ord } else { ord.reverse() };
     });
 
     return values_sorted.iter().take(NUM_HIGHEST).product();

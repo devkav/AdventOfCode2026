@@ -13,7 +13,7 @@ pub fn run(input: &str) -> usize {
         for (x, char) in line.chars().enumerate() {
             if char == '#' {
                 grid.set(x, y, true);
-                points.push(Coordinate2D {x, y});
+                points.push(Coordinate2D { x, y });
             }
         }
     }
@@ -42,8 +42,8 @@ pub fn run(input: &str) -> usize {
             let start_corner_y = start_y - x_diff;
             let end_corner_x = start_corner_x - x_diff;
             let end_corner_y = start_corner_y - y_diff;
-            
-            if start_corner_x < 0 || start_corner_y < 0  || end_corner_x < 0 || end_corner_y < 0 {
+
+            if start_corner_x < 0 || start_corner_y < 0 || end_corner_x < 0 || end_corner_y < 0 {
                 continue;
             }
 
@@ -52,8 +52,10 @@ pub fn run(input: &str) -> usize {
             let end_corner_x = end_corner_x as usize;
             let end_corner_y = end_corner_y as usize;
 
-            if grid.get(start_corner_x, start_corner_y) != Some(&true) || grid.get(end_corner_x, end_corner_y) != Some(&true) {
-                continue
+            if grid.get(start_corner_x, start_corner_y) != Some(&true)
+                || grid.get(end_corner_x, end_corner_y) != Some(&true)
+            {
+                continue;
             }
 
             count += 1;

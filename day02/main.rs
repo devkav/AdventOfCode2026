@@ -28,24 +28,11 @@ fn main() {
     let input = utils::read_input(2, test);
     let input = input.trim();
 
-    let char_to_num = HashMap::from([
-        ('r', 0),
-        ('o', 1),
-        ('y', 2),
-        ('g', 3),
-        ('b', 4),
-        ('v', 5),
-    ]);
+    let char_to_num = HashMap::from([('r', 0), ('o', 1), ('y', 2), ('g', 3), ('b', 4), ('v', 5)]);
 
     println!("Part 1: {}", run_program(&input, &char_to_num));
 
-    let get_ordering = |x: &char| -> i64 {
-        if x == &'r' {
-            6
-        } else {
-            char_to_num[x]
-        }
-    };
+    let get_ordering = |x: &char| -> i64 { if x == &'r' { 6 } else { char_to_num[x] } };
 
     let mut chars: Vec<char> = input.chars().collect();
     chars.sort_by(|a, b| get_ordering(b).cmp(&get_ordering(a)));
