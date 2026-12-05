@@ -54,3 +54,6 @@ path = "day11/main.rs"
 [[bin]]
 name = "day12"
 path = "day12/main.rs"
+
+[dependencies]
+regex = "1.13.2"
