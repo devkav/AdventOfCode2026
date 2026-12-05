@@ -76,6 +76,7 @@ pub fn run(input: &str) -> usize {
     let mut presses: HashMap<String, HashMap<usize, String>> = HashMap::new();
     let mut visited: HashSet<usize> = HashSet::new();
     let mut queue: Vec<String> = vec![String::from("0")];
+    let mut total = 0;
 
     while queue.len() > 0 {
         let current = queue.pop().unwrap();
@@ -104,13 +105,8 @@ pub fn run(input: &str) -> usize {
                 .insert(i, result.clone());
             queue.push(result);
             visited.insert(value);
+            total += value;
         }
-    }
-
-    let mut total = 0;
-
-    for value in visited {
-        total += value;
     }
 
     return total;
