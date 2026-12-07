@@ -3,14 +3,13 @@ use utils::coordinate_2d::Coordinate2D;
 
 fn rotate_90(coordinate: Coordinate2D, side_length: usize) -> Coordinate2D {
     return Coordinate2D {
-            x: (side_length - 1) - coordinate.y,
-            y: coordinate.x
-        };
+        x: (side_length - 1) - coordinate.y,
+        y: coordinate.x,
+    };
 }
 
 pub fn run(input: &str) -> String {
     let mut connections: HashMap<usize, Vec<usize>> = HashMap::new();
-    let mut counter = 0;
     let hardcoded_coords: HashMap<usize, Coordinate2D> = HashMap::from([
         (1, Coordinate2D { x: 47, y: 30 }),
         (2, Coordinate2D { x: 29, y: 59 }),
@@ -63,8 +62,6 @@ pub fn run(input: &str) -> String {
     let edge_a = edges[0];
     let edge_b = edges[1];
 
-    println!("Initial corner: {start_corner}");
-
     // Assign perimeter coordinates
     let mut coordinates: HashMap<usize, Coordinate2D> = HashMap::from([
         (start_corner, Coordinate2D { x: 0, y: 0 }),
@@ -80,8 +77,6 @@ pub fn run(input: &str) -> String {
         let mut labeled_connections: Vec<usize> = Vec::new();
         let mut unlabeled_connections: Vec<usize> = Vec::new();
 
-        println!("\nNODE: {node}; conns: {}", node_connections.len());
-
         for connection in node_connections {
             if coordinates.contains_key(connection) {
                 labeled_connections.push(*connection);
@@ -91,7 +86,6 @@ pub fn run(input: &str) -> String {
         }
 
         if node_connections.len() == 2 {
-            println!("corner {node}");
             let edge = labeled_connections[0];
             let edge_coordinates = coordinates[&edge];
 
@@ -112,11 +106,9 @@ pub fn run(input: &str) -> String {
                 }
             };
 
-            println!("found coords {coordinate}");
             coordinates.insert(node, coordinate);
         } else if node_connections.len() == 3 && !coordinates.contains_key(&node) {
             // Skip for edge_a and edge_b
-            println!("Inspecting edge: {node}");
             let labeled_edges: Vec<usize> = labeled_connections
                 .iter()
                 .copied()
@@ -124,7 +116,6 @@ pub fn run(input: &str) -> String {
                 .collect();
 
             if labeled_edges.len() == 1 {
-                println!("EDGE SCENARIO A");
                 let labeled_edge = labeled_edges[0];
                 let connected_edge_coord = coordinates[&labeled_edge];
                 let prev_labeled_edge = connections[&labeled_edge]
@@ -156,7 +147,6 @@ pub fn run(input: &str) -> String {
                         }
                     };
 
-                    println!("found coords (1) {coordinate}");
                     coordinates.insert(node, coordinate);
                 } else {
                     let coordinate = if x_diff == 0 {
@@ -171,33 +161,17 @@ pub fn run(input: &str) -> String {
                         }
                     };
 
-                    println!("found coords (2) {coordinate}");
-                    println!(
-                        "prev: {prev_labeled_edge} {prev_edge_coord}, conn: {labeled_edge} {connected_edge_coord}, x_diff: {x_diff}, y_diff: {y_diff}"
-                    );
-                    if coordinate.x == 0 && coordinate.y == 0
-                        || coordinate.x > 10000
-                        || coordinate.y > 100000
-                    {
-                        panic!();
-                    }
                     coordinates.insert(node, coordinate);
                 }
             } else if labeled_edges.len() == 2 {
-                println!("EDGE SCENARIO B");
-                //println!("2 labeled connections...");
                 let a = labeled_edges[0];
                 let b = labeled_edges[1];
                 let a_coords = coordinates[&a];
                 let b_coords = coordinates[&b];
 
-                println!("{a_coords}, {b_coords}");
-
                 let coordinate = if a_coords.x == b_coords.x {
                     let y_diff = b_coords.y as i32 - a_coords.y as i32;
                     let y: i32 = a_coords.y as i32 + (y_diff / 2);
-
-                    println!("y_diff: {y_diff}");
 
                     Coordinate2D {
                         x: a_coords.x,
@@ -207,15 +181,11 @@ pub fn run(input: &str) -> String {
                     let x_diff = b_coords.x as i32 - a_coords.x as i32;
                     let x: i32 = a_coords.x as i32 + (x_diff / 2);
 
-                    println!("x_diff: {x_diff}");
-
                     Coordinate2D {
                         x: x as usize,
                         y: a_coords.y,
                     }
                 };
-
-                println!("{coordinate}");
 
                 coordinates.insert(node, coordinate);
             } else {
@@ -231,24 +201,9 @@ pub fn run(input: &str) -> String {
             if labeled_connections.len() >= 2 {
                 for i in 0..labeled_connections.len() {
                     let a_id = labeled_connections[i];
-                    let a_coords = coordinates[&a_id];
 
                     for j in i + 1..labeled_connections.len() {
                         let b_id = labeled_connections[j];
-                        let b_coords = coordinates[&b_id];
-
-                        let x_diff = a_coords.x as i32 - b_coords.x as i32;
-                        let y_diff = a_coords.y as i32 - b_coords.y as i32;
-
-                        if x_diff.abs() != 1 || y_diff.abs() != 1 {
-                            println!(
-                                "Diffs aren't the same, {} {}. Num conns: {}. {i}, {j}. Nodes: {a_id} ({a_coords}), {b_id} ({b_coords})",
-                                x_diff.abs(),
-                                y_diff.abs(),
-                                labeled_connections.len()
-                            );
-                            continue;
-                        }
 
                         let b_labeled_neighbors: HashSet<usize> = connections[&b_id]
                             .iter()
@@ -261,19 +216,8 @@ pub fn run(input: &str) -> String {
                             .filter(|neighbor| coordinates.contains_key(neighbor))
                             .collect();
 
-                        println!(
-                            "{}, {}",
-                            b_labeled_neighbors.len(),
-                            a_labeled_neighbors.len()
-                        );
-                        println!(
-                            "{:?} ---- {:?}",
-                            a_labeled_neighbors.clone(),
-                            &b_labeled_neighbors
-                        );
                         for neighbor in a_labeled_neighbors {
                             if b_labeled_neighbors.contains(&neighbor) {
-                                println!("Found matching neighbor");
                                 a = Some(a_id);
                                 b = Some(b_id);
                                 c = Some(neighbor);
@@ -283,26 +227,16 @@ pub fn run(input: &str) -> String {
                     }
 
                     if a != None && b != None && c != None {
-                        //println!("FOUND ALL ABC a: {:?} b: {:?} c: {:?}", a, b, c);
                         break;
                     }
                 }
-                //println!("Hello")
             }
 
-            //println!("Abc search over");
-
             if a == None || b == None || c == None {
-                //println!("Re-adding {node} to the queue");
                 queue.push(node);
                 continue;
             }
 
-            println!("Found valid ABC");
-
-            // We can determine position
-            // TODO: ACTUALLY WE DONT HAVE ENOUGH INFO. THIS IS ONLY VALID IF A AND B SHARE A
-            // LABELED NEIGHBOR
             let a = a.unwrap();
             let b = b.unwrap();
             let c = c.unwrap();
@@ -315,29 +249,11 @@ pub fn run(input: &str) -> String {
             let c_coords = coordinates[&c];
             let cx = c_coords.x;
 
-            println!("{a}: {a_coords}, {b}: {b_coords}, {c}: {c_coords}");
-
             let coordinate = if ax == cx {
-                // take ay
-                if bx == 1 && ay == 1 {
-                    println!("---1,1 FOUND---");
-                    counter += 1;
-                }
                 Coordinate2D { x: bx, y: ay }
             } else {
-                // B and C have same X
-                if ax == 1 && by == 1 {
-                    println!("---1,1 FOUND---");
-                    counter += 1;
-                }
                 Coordinate2D { x: ax, y: by }
             };
-
-            if counter == 2 {
-                panic!();
-            }
-
-            println!("GOT COORDINATE FOR {node}: {coordinate}");
 
             coordinates.insert(node, coordinate);
         }
@@ -347,63 +263,60 @@ pub fn run(input: &str) -> String {
                 continue;
             }
 
-            //println!("Adding {connection} to the queue from node {node}");
             visited.insert(connection);
             queue.push(connection);
         }
+    }
 
-        println!("{}", coordinates.keys().len());
+    let mut all_match = false;
+    let mut num_rotations = 0;
+    let mut coordinates_2026 = coordinates[&2026];
 
-        let mut all_coordinates: HashSet<Coordinate2D> = HashSet::new();
-        for (_, coordinate) in &coordinates {
-            if all_coordinates.contains(coordinate) {
-                println!("FOUND DUPLICATE OF {coordinate}");
-                println!("{:?}", coordinates);
-                panic!();
+    while !all_match {
+        let mut x_diff: Option<usize> = None;
+        let mut y_diff: Option<usize> = None;
+
+        all_match = true;
+        for (id, coordinate) in &hardcoded_coords {
+            let mut current_coordinate = coordinates[&id];
+
+            for _ in 0..num_rotations {
+                current_coordinate = rotate_90(current_coordinate, side_length);
             }
 
-            all_coordinates.insert(coordinate.clone());
+            if x_diff == None {
+                x_diff = Some(coordinate.x - current_coordinate.x);
+                y_diff = Some(coordinate.y - current_coordinate.y);
+            }
+
+            let x_diff = x_diff.unwrap_or(0);
+            let y_diff = y_diff.unwrap_or(0);
+
+            if current_coordinate.x + x_diff != coordinate.x
+                || current_coordinate.y + y_diff != coordinate.y
+            {
+                all_match = false;
+                break;
+            }
+        }
+
+        if !all_match {
+            num_rotations += 1;
+        } else {
+            for _ in 0..num_rotations {
+                coordinates_2026 = rotate_90(coordinates_2026, side_length);
+            }
+
+            coordinates_2026.x += x_diff.unwrap();
+            coordinates_2026.y += y_diff.unwrap();
+        }
+
+        if num_rotations > 5 {
+            panic!();
         }
     }
 
-    for i in 1..10 {
-        if !coordinates.contains_key(&i) {
-            //println!("Missing {i}");
-        }
-    }
-
-    println!(
-        "{}, {}, {}",
-        coordinates[&1], coordinates[&2], coordinates[&3]
-    );
-
-    let mut point_1_coords = coordinates[&1];
-    let mut point_2_coords = coordinates[&2];
-    let mut coordinates_2026 = coordinates[&2026];
-    // let point_3_coords = coordinates[&3];
-
-    let hardcoded_point_1 = hardcoded_coords[&1];
-    let hardcoded_point_2 = hardcoded_coords[&2];
-
-
-    println!("point 2 is {point_2_coords}");
-    while point_2_coords.x + (hardcoded_point_1.x - point_1_coords.x) != hardcoded_point_2.x {
-        // ROTATE 90
-        point_1_coords = rotate_90(point_1_coords, side_length);
-        point_2_coords = rotate_90(point_2_coords, side_length);
-        coordinates_2026 = rotate_90(coordinates_2026, side_length);
-    }
-
-
-
-    let result = format!(
-        "{},{}",
-        coordinates_2026.x + (hardcoded_point_1.x - point_1_coords.x),
-        coordinates_2026.y + (hardcoded_point_1.y - point_1_coords.y)
-    );
-
-    //println!("{:?}", coordinates);
-    //println!("{}", coordinates.keys().len());
+    let result = format!("{},{}", coordinates_2026.x, coordinates_2026.y);
 
     return result;
 }
