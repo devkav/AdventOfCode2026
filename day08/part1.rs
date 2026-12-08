@@ -28,7 +28,7 @@ pub fn run(input: &str) -> String {
     while password_string.len() < start + length {
         let start_index = n - 1;
 
-        for i in (start_index..start_index+n).rev() {
+        for i in (start_index..start_index + n).rev() {
             password_string.push(password_string.chars().nth(i).unwrap());
         }
 

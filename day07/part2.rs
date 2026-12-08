@@ -1,6 +1,7 @@
+/*
 use std::{
     cmp::{max, min},
-    collections::{HashMap},
+    collections::HashMap,
     fmt,
 };
 
@@ -35,7 +36,6 @@ enum InstructionType {
     EQUIDISTANT,
     EQUALS,
 }
-
 
 struct Instruction {
     pub instruction_type: InstructionType,
@@ -173,10 +173,15 @@ pub fn run(input: &str) -> String {
     // Or maybe just a method to derive those functions. Maybe it should be general
     // and used for everything.
 
-
     let target = "X";
     let coordinate = coordinates[target];
     let result = format!("{},{}", coordinate.x, coordinate.y);
 
     return result;
+}
+*/
+
+
+pub fn run(_input: &str) -> String {
+    return "".to_string();
 }
