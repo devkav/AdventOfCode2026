@@ -722,25 +722,25 @@ pub fn run(input: &str) -> String {
         }
 
         // REPLACE
-        for (replacing, value) in &to_replace {
+        if let Some(replacing) = to_replace.keys().next() {
+            let value = &to_replace[replacing];
             println!("Replacing {replacing} with {value}");
+
             for current_equations in equations.values_mut() {
                 for equation in current_equations.iter_mut() {
                     equation.replace_dependency(replacing, value.to_string());
                 }
             }
-        }
 
-        for (replacing, value) in &to_replace {
             if let Some(replacing_equations) = equations.remove(replacing) {
                 equations
                     .entry(value.to_string())
                     .or_insert(Vec::new())
                     .extend(replacing_equations);
             }
-        }
 
-        to_replace.clear()
+            to_replace.clear()
+        }
     }
 
     let coordinate = coordinates[target];
