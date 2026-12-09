@@ -1,6 +1,6 @@
 H is at 100,200
 H is between B and C
-B is +4,+6 from D
-D is +2,+2 from C
+B is between C and D
+D is +8,+12 from C
 X is +1,+1 from C
 SHOVEL is at 0,0

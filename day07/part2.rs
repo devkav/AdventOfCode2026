@@ -1,6 +1,6 @@
 use std::{
     cmp::{max, min},
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     fmt,
 };
 
@@ -185,6 +185,8 @@ impl Equation for BetweenEquation {
         {
             self.dependencies.remove(index);
             self.dependencies.push(value);
+        } else if &self.midpoint == to_replace {
+            self.midpoint = value;
         }
     }
 }
@@ -204,13 +206,19 @@ impl PartialEq for dyn Equation {
             assert_eq!(self_dependencies.len(), 2);
             assert_eq!(other_dependencies.len(), 2);
 
+            let mut similair_deps = 0;
+
             for dependency in other_dependencies {
-                if !self_dependencies.contains(dependency) {
-                    return false;
+                if self_dependencies.contains(dependency) {
+                    similair_deps += 1;
                 }
             }
 
-            return true;
+            if self.get_midpoint().unwrap() == other.get_midpoint().unwrap() {
+                similair_deps += 1;
+            }
+
+            return similair_deps >= 2;
         } else if self_type == EquationType::AT {
             return self.solve(Vec::new()) == other.solve(Vec::new());
         } else if self_type == EquationType::FROM {
@@ -274,6 +282,7 @@ fn process_coordinate_str(coordinate_str: &str, signs: bool) -> Coordinate2D {
 pub fn run(input: &str) -> String {
     let mut coordinates: HashMap<String, Coordinate2D> = HashMap::new();
     let mut equations: HashMap<String, Vec<Box<dyn Equation>>> = HashMap::new();
+    let mut to_add: HashMap<String, Vec<Box<dyn Equation>>> = HashMap::new();
     let mut to_replace: HashMap<String, String> = HashMap::new();
 
     for line in input.lines() {
@@ -347,6 +356,56 @@ pub fn run(input: &str) -> String {
         for (current, current_equations) in &equations {
             let current_solved = coordinates.contains_key(current);
 
+            for i in 0..current_equations.len() {
+                let equation_a = &current_equations[i];
+
+                if equation_a.get_type() != EquationType::BETWEEN {
+                    continue;
+                }
+
+                for j in i + 1..current_equations.len() {
+                    let equation_b = &current_equations[j];
+
+                    if equation_b.get_type() != EquationType::BETWEEN {
+                        continue;
+                    }
+
+                    assert_eq!(equation_a.get_midpoint().unwrap(), current.clone());
+                    assert_eq!(equation_b.get_midpoint().unwrap(), current.clone());
+
+                    let dependencies_a = equation_a.get_dependencies();
+                    let dependencies_b = equation_b.get_dependencies();
+                    let mut mutuals: Vec<&String> = Vec::new();
+
+                    for dep_a in dependencies_a {
+                        for dep_b in dependencies_b {
+                            if dep_a == dep_b {
+                                mutuals.push(dep_a);
+                            }
+                        }
+                    }
+
+                    if mutuals.len() != 1 {
+                        continue;
+                    }
+
+                    let other_a = dependencies_a
+                        .iter()
+                        .find(|dep| *dep != mutuals[0])
+                        .unwrap();
+                    let other_b = dependencies_b
+                        .iter()
+                        .find(|dep| *dep != mutuals[0])
+                        .unwrap();
+
+                    if other_a == target {
+                        to_replace.insert(other_b.to_string(), other_a.to_string());
+                    } else {
+                        to_replace.insert(other_b.to_string(), other_a.to_string());
+                    }
+                }
+            }
+
             //println!("{current}");
             for equation in current_equations {
                 if !current_solved && equation.get_type() == EquationType::AT {
@@ -355,42 +414,38 @@ pub fn run(input: &str) -> String {
                 }
 
                 let dependencies = equation.get_dependencies();
+                let mut all_solved = true;
 
-                if !current_solved {
-                    let mut all_solved = true;
-                    for dependency in dependencies {
-                        let solved = coordinates.contains_key(dependency);
+                for dependency in dependencies {
+                    let solved = coordinates.contains_key(dependency);
 
-                        if !solved {
-                            all_solved = false;
-                        }
+                    if !solved {
+                        all_solved = false;
+                    }
 
-                        if let Some(dep_equations) = equations.get(dependency) {
-                            for dep_equations in dep_equations {
-                                if dep_equations == equation {
-                                    println!("Need to replace {dependency} with {current}");
-                                    if dependency == target {
-                                        to_replace
-                                            .insert(current.to_string(), dependency.to_string());
-                                    } else {
-                                        to_replace
-                                            .insert(dependency.to_string(), current.to_string());
-                                    }
+                    if let Some(dep_equations) = equations.get(dependency) {
+                        for dep_equations in dep_equations {
+                            if dep_equations == equation {
+                                println!("Need to replace {dependency} with {current}");
+                                if dependency == target {
+                                    to_replace.insert(current.to_string(), dependency.to_string());
+                                } else {
+                                    to_replace.insert(dependency.to_string(), current.to_string());
                                 }
                             }
                         }
                     }
+                }
 
-                    if all_solved && !current_solved {
-                        let points: Vec<Coordinate2D> = dependencies
-                            .iter()
-                            .map(|dependency| coordinates[dependency])
-                            .collect();
-                        let coordinate = equation.solve(points);
-                        coordinates.insert(current.to_string(), coordinate);
-                        println!("Solved (1) {current}");
-                        break;
-                    }
+                if all_solved && !current_solved {
+                    let points: Vec<Coordinate2D> = dependencies
+                        .iter()
+                        .map(|dependency| coordinates[dependency])
+                        .collect();
+                    let coordinate = equation.solve(points);
+                    coordinates.insert(current.to_string(), coordinate);
+                    println!("Solved (1) {current}");
+                    break;
                 }
 
                 if equation.get_type() == EquationType::BETWEEN && current_solved {
@@ -404,7 +459,7 @@ pub fn run(input: &str) -> String {
                         continue;
                     }
 
-                    //println!("{current} between {a} {b}");
+                    // println!("{current} between {a} {b}");
                     let empty: Vec<Box<dyn Equation>> = Vec::new();
                     let a_equations = equations.get(a).unwrap_or(&empty);
                     let b_equations = equations.get(b).unwrap_or(&empty);
@@ -412,6 +467,18 @@ pub fn run(input: &str) -> String {
                     let mut other: Option<String> = None;
                     let mut solved_coordinates: Option<Coordinate2D> = None;
                     let current_coordinates = coordinates[current];
+
+                    if let Some(a_from_b) = a_equations.iter().find(|eq| eq.only_dependency(b)) {
+                        let offset = a_from_b.get_offset().unwrap();
+                        let coordinate = inverse_from_offset(current_coordinates, Coordinate2D { x: offset.x / 2, y:  offset.y / 2});
+                        coordinates.insert(b.to_string(), coordinate);
+                        println!("Solved for (4) {b}");
+                    } else if let Some(b_from_a) = b_equations.iter().find(|eq| eq.only_dependency(a))  {
+                        let offset = b_from_a.get_offset().unwrap();
+                        let coordinate = inverse_from_offset(current_coordinates, Coordinate2D { x: offset.x / 2, y:  offset.y / 2});
+                        coordinates.insert(b.to_string(), coordinate);
+                        println!("Solved for (5) {b}");
+                    }
 
                     if a_solved {
                         println!("{a} has coords");
@@ -466,6 +533,47 @@ pub fn run(input: &str) -> String {
                         println!("Solved (3) {other}");
                         coordinates.insert(other, other_coordinates);
                     }
+                } else if equation.get_type() == EquationType::FROM {
+                    assert_eq!(dependencies.len(), 1);
+
+                    let dependency = &dependencies[0];
+                    let empty: Vec<Box<dyn Equation>> = Vec::new();
+                    let dependency_equations = equations.get(dependency).unwrap_or(&empty);
+
+                    for dep_equation in dependency_equations {
+                        if dep_equation.get_type() != EquationType::FROM {
+                            continue;
+                        }
+
+                        assert_eq!(dep_equation.get_dependencies().len(), 1);
+
+                        let dep_dep = &dep_equation.get_dependencies()[0];
+
+                        if dep_dep == current {
+                            continue;
+                        }
+
+                        // Add connection from current to dep_dep
+                        if current_equations.iter().find(|eq| {
+                            eq.get_type() == EquationType::FROM
+                                && eq.get_dependencies().contains(current)
+                        }) == None
+                        {
+                            let current_offset = equation.get_offset().unwrap();
+                            let dep_offset = dep_equation.get_offset().unwrap();
+
+                            println!("TODO: NEED TO GET RID OF ADDS AND ONLY REPLACE");
+                            panic!();
+                            to_add
+                                .entry(current.to_string())
+                                .or_insert(Vec::new())
+                                .push(Box::new(FromEquation {
+                                    x_diff: current_offset.x + dep_offset.x,
+                                    y_diff: current_offset.y + dep_offset.y,
+                                    dependencies: vec![dep_dep.to_string()],
+                                }))
+                        }
+                    }
                 }
             }
         }
@@ -486,6 +594,23 @@ pub fn run(input: &str) -> String {
                     .entry(value.to_string())
                     .or_insert(Vec::new())
                     .extend(replacing_equations);
+            }
+        }
+
+        for (key, key_equations) in to_add.drain() {
+            for equation in key_equations {
+                if equations
+                    .entry(key.to_string())
+                    .or_insert(Vec::new())
+                    .contains(&equation)
+                {
+                    continue;
+                }
+
+                equations
+                    .entry(key.to_string())
+                    .or_insert(Vec::new())
+                    .push(equation);
             }
         }
 
