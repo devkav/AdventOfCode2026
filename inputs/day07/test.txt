@@ -1,16 +1,6 @@
-DVN is +10,-20 from EG
-MID is between PQ and QZ
-HUB is at 1000,2000
-CRN is between GW and QXF
-NR is -12,-4 from SRV
-SHOVEL is +3,-3 from HUB
-TRN is -5,+8 from GW
-PQ is between CRN and DVN
-KPL is +10,-20 from EG
-BAY is between OPA and SRV
-QXF is +5,-8 from RXF
-MID is between QZ and X
-OPA is +12,+4 from LM
-HUB is between TRN and RXF
-KPL is between LM and NR
-BAY is at 401,600
+H is at 100,200
+H is between B and C
+B is +4,+6 from D
+D is +2,+2 from C
+X is +1,+1 from C
+SHOVEL is at 0,0
