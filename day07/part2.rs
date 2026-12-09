@@ -390,12 +390,17 @@ pub fn run(input: &str) -> String {
 
                             let other_a = dependencies_a
                                 .iter()
-                                .find(|dep| *dep != mutuals[0])
-                                .unwrap();
+                                .find(|dep| *dep != mutuals[0]);
                             let other_b = dependencies_b
                                 .iter()
-                                .find(|dep| *dep != mutuals[0])
-                                .unwrap();
+                                .find(|dep| *dep != mutuals[0]);
+
+                            if other_a == None || other_b == None {
+                                continue;
+                            }
+
+                            let other_a = other_a.unwrap();
+                            let other_b = other_b.unwrap();
 
                             if midpoint_a == midpoint_b && mutuals.len() == 1 {
                                 // println!("toreplace1");
@@ -449,7 +454,9 @@ pub fn run(input: &str) -> String {
                                 replace_b = Some(&dep_b);
                             }
 
-                            if let Some(replace_a) = replace_a && let Some(replace_b) = replace_b {
+                            if let Some(replace_a) = replace_a
+                                && let Some(replace_b) = replace_b
+                            {
                                 // println!("toreplace3 for {replace_a} and {replace_b}");
                                 if replace_a == target {
                                     to_replace.insert(replace_b.to_string(), replace_a.to_string());
@@ -555,109 +562,143 @@ pub fn run(input: &str) -> String {
                             .collect();
                         let coordinate = equation.solve(points);
                         coordinates.insert(current.to_string(), coordinate);
-                        println!("Solved (1) {current}");
+                        println!("Solved (1) {current} as {coordinate}");
                         break;
                     }
                 }
 
-                if equation.get_type() == EquationType::BETWEEN && current_solved {
+                if equation.get_type() == EquationType::BETWEEN {
                     assert_eq!(dependencies.len(), 2);
+
                     let a = &dependencies[0];
                     let b = &dependencies[1];
                     let a_solved = coordinates.contains_key(a);
                     let b_solved = coordinates.contains_key(b);
 
-                    if a_solved && b_solved {
-                        continue;
-                    }
-
-                    // println!("{current} between {a} {b}");
                     let empty: Vec<Box<dyn Equation>> = Vec::new();
                     let a_equations = equations.get(a).unwrap_or(&empty);
                     let b_equations = equations.get(b).unwrap_or(&empty);
 
-                    let mut other: Option<String> = None;
-                    let mut solved_coordinates: Option<Coordinate2D> = None;
-                    let current_coordinates = coordinates[current];
-
-                    if let Some(a_from_b) = a_equations.iter().find(|eq| eq.only_dependency(b)) {
-                        let offset = a_from_b.get_offset().unwrap();
-                        let coordinate = inverse_from_offset(
-                            current_coordinates,
-                            Coordinate2D {
-                                x: offset.x / 2,
-                                y: offset.y / 2,
-                            },
-                        );
-                        coordinates.insert(b.to_string(), coordinate);
-                        println!("Solved for (4) {b}");
-                    } else if let Some(b_from_a) =
-                        b_equations.iter().find(|eq| eq.only_dependency(a))
-                    {
-                        let offset = b_from_a.get_offset().unwrap();
-                        let coordinate = inverse_from_offset(
-                            current_coordinates,
-                            Coordinate2D {
-                                x: offset.x / 2,
-                                y: offset.y / 2,
-                            },
-                        );
-                        coordinates.insert(b.to_string(), coordinate);
-                        println!("Solved for (5) {b}");
+                    if a_solved && b_solved {
+                        continue;
                     }
 
-                    if a_solved {
-                        println!("{a} has coords");
-                        solved_coordinates = Some(coordinates[a]);
-                        other = Some(b.to_string());
-                    } else if b_solved {
-                        println!("{b} has coords");
-                        solved_coordinates = Some(coordinates[b]);
-                        other = Some(a.to_string());
-                    } else if let Some(a_solved) = a_equations
-                        .iter()
-                        .find(|a_equation| a_equation.no_dependencies())
-                    {
-                        solved_coordinates = Some(a_solved.solve(Vec::new()));
-                        other = Some(b.to_string());
-                    } else if let Some(b_solved) = b_equations
-                        .iter()
-                        .find(|b_equation| b_equation.no_dependencies())
-                    {
-                        solved_coordinates = Some(b_solved.solve(Vec::new()));
-                        other = Some(a.to_string());
-                    }
+                    if !current_solved {
+                        if let Some(a_from_b) = a_equations.iter().find(|eq| eq.only_dependency(b))
+                        {
+                            let offset = a_from_b.get_offset().unwrap();
 
-                    if let Some(solved_coordinates) = solved_coordinates
-                        && let Some(other) = &other
-                    {
-                        let other_coordinates =
-                            inverse_point(current_coordinates, solved_coordinates);
-                        println!("Solved (2) {other}");
-                        coordinates.insert(other.to_string(), other_coordinates);
-                    }
+                            to_add.entry(current.to_string()).or_insert(Vec::new()).push(Box::new(FromEquation {
+                                x_diff: (offset.x / 2) * -1,
+                                y_diff: (offset.y / 2) * -1,
+                                dependencies: vec![b.to_string()]
+                            }));
 
-                    let mut shared_dep_equation: Option<&Box<dyn Equation>> = None;
+                            to_add.entry(current.to_string()).or_insert(Vec::new()).push(Box::new(FromEquation {
+                                x_diff: offset.x / 2,
+                                y_diff: offset.y / 2,
+                                dependencies: vec![a.to_string()]
+                            }));
+                            /*
+                            let coordinate = inverse_from_offset(
+                                current_coordinates,
+                                Coordinate2D {
+                                    x: offset.x / 2,
+                                    y: offset.y / 2,
+                                },
+                            );
+                            */
+                            //coordinates.insert(b.to_string(), coordinate);
+                            //println!("Solved for (4) {b}");
+                        } else if let Some(b_from_a) =
+                            b_equations.iter().find(|eq| eq.only_dependency(a))
+                        {
+                            let offset = b_from_a.get_offset().unwrap();
+                            to_add.entry(current.to_string()).or_insert(Vec::new()).push(Box::new(FromEquation {
+                                x_diff: offset.x / 2,
+                                y_diff: offset.y / 2,
+                                dependencies: vec![b.to_string()]
+                            }));
 
-                    if let Some(a_shared_dep) = a_equations.iter().find(|equation| {
-                        equation.only_dependency(b) && equation.get_type() == EquationType::FROM
-                    }) {
-                        shared_dep_equation = Some(a_shared_dep);
-                        other = Some(b.to_string());
-                    } else if let Some(b_shared_dep) = b_equations.iter().find(|equation| {
-                        equation.only_dependency(a) && equation.get_type() == EquationType::FROM
-                    }) {
-                        shared_dep_equation = Some(b_shared_dep);
-                        other = Some(a.to_string());
-                    }
+                            to_add.entry(current.to_string()).or_insert(Vec::new()).push(Box::new(FromEquation {
+                                x_diff: (offset.x / 2) * -1,
+                                y_diff: (offset.y / 2) * -1,
+                                dependencies: vec![a.to_string()]
+                            }));
+                            /*
+                            let coordinate = inverse_from_offset(
+                                current_coordinates,
+                                Coordinate2D {
+                                    x: offset.x / 2,
+                                    y: offset.y / 2,
+                                },
+                            );
+                            coordinates.insert(b.to_string(), coordinate);
+                            println!("Solved for (5) {b}");
+                            */
+                        }
+                    } else {
+                        // println!("{current} between {a} {b}");
 
-                    if let Some(shared_dep_equation) = shared_dep_equation
-                        && let Some(other) = other
-                    {
-                        let offset = shared_dep_equation.get_offset().unwrap();
-                        let other_coordinates = inverse_from_offset(current_coordinates, offset);
-                        println!("Solved (3) {other}");
-                        coordinates.insert(other, other_coordinates);
+                        let mut other: Option<String> = None;
+                        let mut solved_coordinates: Option<Coordinate2D> = None;
+                        let current_coordinates = coordinates[current];
+
+
+                        if a_solved {
+                            println!("{a} has coords");
+                            solved_coordinates = Some(coordinates[a]);
+                            other = Some(b.to_string());
+                        } else if b_solved {
+                            println!("{b} has coords");
+                            solved_coordinates = Some(coordinates[b]);
+                            other = Some(a.to_string());
+                        } else if let Some(a_solved) = a_equations
+                            .iter()
+                            .find(|a_equation| a_equation.no_dependencies())
+                        {
+                            solved_coordinates = Some(a_solved.solve(Vec::new()));
+                            other = Some(b.to_string());
+                        } else if let Some(b_solved) = b_equations
+                            .iter()
+                            .find(|b_equation| b_equation.no_dependencies())
+                        {
+                            solved_coordinates = Some(b_solved.solve(Vec::new()));
+                            other = Some(a.to_string());
+                        }
+
+                        if let Some(solved_coordinates) = solved_coordinates
+                            && let Some(other) = &other
+                        {
+                            let other_coordinates =
+                                inverse_point(current_coordinates, solved_coordinates);
+                            println!("Solved (2) {other}");
+                            coordinates.insert(other.to_string(), other_coordinates);
+                        }
+
+                        let mut shared_dep_equation: Option<&Box<dyn Equation>> = None;
+
+                        if let Some(a_shared_dep) = a_equations.iter().find(|equation| {
+                            equation.only_dependency(b) && equation.get_type() == EquationType::FROM
+                        }) {
+                            shared_dep_equation = Some(a_shared_dep);
+                            other = Some(b.to_string());
+                        } else if let Some(b_shared_dep) = b_equations.iter().find(|equation| {
+                            equation.only_dependency(a) && equation.get_type() == EquationType::FROM
+                        }) {
+                            shared_dep_equation = Some(b_shared_dep);
+                            other = Some(a.to_string());
+                        }
+
+                        if let Some(shared_dep_equation) = shared_dep_equation
+                            && let Some(other) = other
+                        {
+                            let offset = shared_dep_equation.get_offset().unwrap();
+                            let other_coordinates =
+                                inverse_from_offset(current_coordinates, offset);
+                            println!("Solved (3) {other} as {other_coordinates}");
+                            coordinates.insert(other, other_coordinates);
+                        }
                     }
                 }
             }
