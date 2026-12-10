@@ -152,31 +152,10 @@ pub fn run(input: &str) -> usize {
                         let point_flows = flow(*point);
                         let negative_flow = (current_flow.0 * -1, current_flow.1 * -1);
 
-                        let axis_a = (current_flow.1, current_flow.0);
-                        let axis_b = (current_flow.1 * -1, current_flow.0 * -1);
-                        let neighbor_a = grid.get((current_x as i32 + axis_a.0) as usize, (current_y as i32 + axis_a.1) as usize);
-                        let neighbor_b = grid.get((current_x as i32 + axis_b.0) as usize, (current_y as i32 + axis_b.1) as usize);
-                        let neighbor_a_flows = match neighbor_a {
-                            Some(&neighbor) => flow(neighbor),
-                            None => Vec::new()
-                        };
-                        let neighbor_b_flows = match neighbor_b {
-                            Some(&neighbor) => flow(neighbor),
-                            None => Vec::new()
-                        };
-
-                        let flowed_into = neighbor_a_flows.contains(&axis_b) || neighbor_b_flows.contains(&axis_a);
-
-                        if flowed_into {
-                            println!("{current_x}, {current_y} IS FLOWED INTO");
-                        }
-
                         if point_flows.len() > 0 || *point == '#' {
                             current_x = (current_x as i32 - current_flow.0) as usize;
                             current_y = (current_y as i32 - current_flow.1) as usize;
-                        }
 
-                        if point_flows.len() > 0 || *point == '#' || flowed_into {
                             if point_flows.contains(&negative_flow) {
                                 if distance_traveled == 2 {
                                     println!("Adding pipe at {current_x}, {current_y}");
