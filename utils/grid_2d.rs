@@ -43,7 +43,9 @@ impl<T: Clone> Grid2D<T> {
                     continue;
                 }
 
-                if let Some(coordinate) = self.get((x as i32 + add_x) as usize, (y as i32 + add_y) as usize) {
+                if let Some(coordinate) =
+                    self.get((x as i32 + add_x) as usize, (y as i32 + add_y) as usize)
+                {
                     neighbors.push(coordinate);
                 }
 

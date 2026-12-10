@@ -388,12 +388,8 @@ pub fn run(input: &str) -> String {
                                 }
                             }
 
-                            let other_a = dependencies_a
-                                .iter()
-                                .find(|dep| *dep != mutuals[0]);
-                            let other_b = dependencies_b
-                                .iter()
-                                .find(|dep| *dep != mutuals[0]);
+                            let other_a = dependencies_a.iter().find(|dep| *dep != mutuals[0]);
+                            let other_b = dependencies_b.iter().find(|dep| *dep != mutuals[0]);
 
                             if other_a == None || other_b == None {
                                 continue;
@@ -588,17 +584,23 @@ pub fn run(input: &str) -> String {
                         {
                             let offset = a_from_b.get_offset().unwrap();
 
-                            to_add.entry(current.to_string()).or_insert(Vec::new()).push(Box::new(FromEquation {
-                                x_diff: (offset.x / 2) * -1,
-                                y_diff: (offset.y / 2) * -1,
-                                dependencies: vec![b.to_string()]
-                            }));
+                            to_add
+                                .entry(current.to_string())
+                                .or_insert(Vec::new())
+                                .push(Box::new(FromEquation {
+                                    x_diff: (offset.x / 2) * -1,
+                                    y_diff: (offset.y / 2) * -1,
+                                    dependencies: vec![b.to_string()],
+                                }));
 
-                            to_add.entry(current.to_string()).or_insert(Vec::new()).push(Box::new(FromEquation {
-                                x_diff: offset.x / 2,
-                                y_diff: offset.y / 2,
-                                dependencies: vec![a.to_string()]
-                            }));
+                            to_add
+                                .entry(current.to_string())
+                                .or_insert(Vec::new())
+                                .push(Box::new(FromEquation {
+                                    x_diff: offset.x / 2,
+                                    y_diff: offset.y / 2,
+                                    dependencies: vec![a.to_string()],
+                                }));
                             /*
                             let coordinate = inverse_from_offset(
                                 current_coordinates,
@@ -614,17 +616,23 @@ pub fn run(input: &str) -> String {
                             b_equations.iter().find(|eq| eq.only_dependency(a))
                         {
                             let offset = b_from_a.get_offset().unwrap();
-                            to_add.entry(current.to_string()).or_insert(Vec::new()).push(Box::new(FromEquation {
-                                x_diff: offset.x / 2,
-                                y_diff: offset.y / 2,
-                                dependencies: vec![b.to_string()]
-                            }));
+                            to_add
+                                .entry(current.to_string())
+                                .or_insert(Vec::new())
+                                .push(Box::new(FromEquation {
+                                    x_diff: offset.x / 2,
+                                    y_diff: offset.y / 2,
+                                    dependencies: vec![b.to_string()],
+                                }));
 
-                            to_add.entry(current.to_string()).or_insert(Vec::new()).push(Box::new(FromEquation {
-                                x_diff: (offset.x / 2) * -1,
-                                y_diff: (offset.y / 2) * -1,
-                                dependencies: vec![a.to_string()]
-                            }));
+                            to_add
+                                .entry(current.to_string())
+                                .or_insert(Vec::new())
+                                .push(Box::new(FromEquation {
+                                    x_diff: (offset.x / 2) * -1,
+                                    y_diff: (offset.y / 2) * -1,
+                                    dependencies: vec![a.to_string()],
+                                }));
                             /*
                             let coordinate = inverse_from_offset(
                                 current_coordinates,
@@ -643,7 +651,6 @@ pub fn run(input: &str) -> String {
                         let mut other: Option<String> = None;
                         let mut solved_coordinates: Option<Coordinate2D> = None;
                         let current_coordinates = coordinates[current];
-
 
                         if a_solved {
                             println!("{a} has coords");
