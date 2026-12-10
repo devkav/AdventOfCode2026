@@ -1,6 +1,23 @@
-use std::{cmp::max, collections::{HashMap, HashSet}};
+use utils::{coordinate_2d::Coordinate2D, grid_2d::Grid2D};
 
-use utils::grid_2d::Grid2D;
+fn add_i32(a: usize, b: i32) -> usize {
+    return (a as i32 + b) as usize;
+}
+
+fn same_axis(point_flow: [(i32, i32); 2]) -> bool {
+    if !valid_flow(point_flow[0]) || !valid_flow(point_flow[1]) {
+        println!("Invalid flow provided: {:?}", point_flow);
+        panic!();
+    }
+
+    if point_flow[0] == point_flow[1]
+        || point_flow[0] == (point_flow[1].0 * -1, point_flow[1].1 * -1)
+    {
+        return true;
+    } else {
+        return false;
+    }
+}
 
 fn corner_point(point: char) -> bool {
     return point == 'F' || point == '7' || point == 'L' || point == 'J';
@@ -48,7 +65,7 @@ fn flow_to_char(point_flow: [(i32, i32); 2]) -> char {
     let right = point_flow.contains(&(1, 0));
     let left = point_flow.contains(&(-1, 0));
 
-    if point_flow[0] == point_flow[1] || point_flow[0] == (point_flow[1].0 * -1, point_flow[1].1 * -1) {
+    if same_axis(point_flow) {
         if right || left {
             return '-';
         } else if up || down {
@@ -57,16 +74,12 @@ fn flow_to_char(point_flow: [(i32, i32); 2]) -> char {
     }
 
     if up && right {
-        println!("Up and right");
         return 'F';
     } else if up && left {
-        println!("Up and left");
         return '7';
     } else if down && right {
-        println!("Down and right");
         return 'L';
     } else if down && left {
-        println!("Down and left");
         return 'J';
     } else {
         println!("Could not find match for given flow: {:?}", point_flow);
@@ -92,6 +105,78 @@ fn char_to_time(character: char) -> usize {
     }
 }
 
+fn flows_into(point: Coordinate2D, neighbor: Coordinate2D, grid: &Grid2D<char>) -> bool {
+    let neighbor_char = grid.get(neighbor.x, neighbor.y).unwrap();
+    let neighbor_flows = flow(*neighbor_char);
+
+    let x_diff: i32 = point.x as i32 - neighbor.x as i32;
+    let y_diff: i32 = point.y as i32 - neighbor.y as i32;
+
+    return neighbor_flows.contains(&(x_diff, y_diff));
+}
+
+fn flows_at_point(x: usize, y: usize, grid: &Grid2D<char>) -> (Vec<(i32, i32)>, Vec<(i32, i32)>) {
+    let mut flowing_in: Vec<(i32, i32)> = Vec::new();
+    let mut can_flow: Vec<(i32, i32)> = Vec::new();
+
+    for add_x in -1..2 {
+        for add_y in -1..2 {
+            // Use valid_flow to check if this is an orthogonal point
+            if !valid_flow((add_x, add_y)) {
+                continue;
+            }
+
+            let neighbor_x = add_i32(x, add_x);
+            let neighbor_y = add_i32(y, add_y);
+            let neighbor = grid.get(neighbor_x, neighbor_y);
+
+            if neighbor == None {
+                continue;
+            } else if *neighbor.unwrap() == '.' {
+                can_flow.push((add_x, add_y));
+                continue;
+            }
+
+            if flows_into(
+                Coordinate2D { x: x, y: y },
+                Coordinate2D {
+                    x: neighbor_x,
+                    y: neighbor_y,
+                },
+                &grid,
+            ) {
+                can_flow.push((add_x, add_y));
+                flowing_in.push((add_x, add_y));
+            }
+        }
+    }
+
+    return (flowing_in, can_flow);
+}
+
+fn assign_point(
+    x: usize,
+    y: usize,
+    flowing_in: Vec<(i32, i32)>,
+    can_flow: Vec<(i32, i32)>,
+    grid: &mut Grid2D<char>,
+) -> bool {
+    let mut component_added = false;
+
+    if can_flow.len() == 1 {
+        grid.set(x, y, flow_to_char([can_flow[0], can_flow[0]]));
+        component_added = true;
+    } else if can_flow.len() == 2 {
+        grid.set(x, y, flow_to_char([can_flow[0], can_flow[1]]));
+        component_added = true;
+    } else if flowing_in.len() == 2 {
+        grid.set(x, y, flow_to_char([flowing_in[0], flowing_in[1]]));
+        component_added = true;
+    }
+
+    return component_added;
+}
+
 pub fn run(input: &str) -> usize {
     let side_length = input.lines().nth(0).unwrap().len();
 
@@ -111,133 +196,79 @@ pub fn run(input: &str) -> usize {
         }
     }
 
-    grid.set(0, 0, 'F');
-    grid.set(0, side_length - 1, 'L');
-    grid.set(side_length - 1, side_length - 1, 'J');
-    grid.set(side_length - 1, 0, '7');
     let mut component_added = true;
 
     while component_added {
         component_added = false;
-        println!("----- Goin again! -----");
 
         for x in 0..side_length {
             for y in 0..side_length {
-                let point = grid.get(x, y).unwrap();
+                let point = *grid.get(x, y).unwrap();
 
-                if !corner_point(*point) && !trace(*point) {
+                if point == '.' {
+                    let (flowing_in, can_flow) = flows_at_point(x, y, &grid);
+                    component_added =
+                        component_added || assign_point(x, y, flowing_in, can_flow, &mut grid);
+                }
+
+                if !corner_point(point) && !trace(point) {
                     continue;
                 }
 
-                let flows = flow(*point);
-                println!("\nflowin' from {x}, {y}");
+                let flows = flow(point);
 
                 for current_flow in flows {
-                    println!("New flow: {:?}", current_flow);
                     let mut distance_traveled = 1;
                     let mut current_x = (x as i32 + current_flow.0) as usize;
                     let mut current_y = (y as i32 + current_flow.1) as usize;
+                    let negative_flow = (current_flow.0 * -1, current_flow.1 * -1);
                     let mut still_flowing = true;
 
                     while still_flowing {
                         let point = grid.get(current_x, current_y);
 
-                        if point == None {
-                            println!("Reached edge of grid");
+                        if point == None || *point.unwrap() != '.' {
                             still_flowing = false;
                             continue;
                         }
 
-                        let point = point.unwrap();
-                        let point_flows = flow(*point);
-                        let negative_flow = (current_flow.0 * -1, current_flow.1 * -1);
+                        let (flowing_in, can_flow) = flows_at_point(current_x, current_y, &grid);
+                        let mut flowing_in = flowing_in;
+                        let mut can_flow = can_flow;
 
-                        if point_flows.len() > 0 || *point == '#' {
-                            current_x = (current_x as i32 - current_flow.0) as usize;
-                            current_y = (current_y as i32 - current_flow.1) as usize;
-
-                            if point_flows.contains(&negative_flow) {
-                                if distance_traveled == 2 {
-                                    println!("Adding pipe at {current_x}, {current_y}");
-                                    grid.set(current_x, current_y, flow_to_char([current_flow, current_flow]));
-                                    component_added = true;
-                                }
-
-                                still_flowing = false;
-                                continue;
+                        if distance_traveled == 1 {
+                            if !can_flow.contains(&negative_flow) {
+                                can_flow.push(negative_flow);
                             }
 
-                            println!("Found char that does not flow in the same way ({point})");
-                            let other_axis_a = (current_flow.1, current_flow.0);
-                            let other_axis_b = (current_flow.1 * -1, current_flow.0 * -1);
-                            let mut flows_from: HashSet<(i32, i32)> = HashSet::new();
-
-                            println!(
-                                "OTEHR AXIS AND CURRENT: {:?}, {:?}, {current_x}, {current_y}",
-                                other_axis_a, other_axis_b
-                            );
-
-                            if let Some(a) = grid.get(
-                                (current_x as i32 + other_axis_a.0) as usize,
-                                (current_y as i32 + other_axis_a.1) as usize,
-                            ) {
-                                println!("Found a");
-                                let a_flows = flow(*a);
-                                if a_flows.contains(&other_axis_b) || a_flows.len() == 0 {
-                                    flows_from.insert(other_axis_a);
-                                }
-                            } else {
-                                flows_from.insert(other_axis_b);
+                            if !flowing_in.contains(&negative_flow) {
+                                flowing_in.push(negative_flow);
                             }
+                        }
 
-                            if let Some(b) = grid.get(
-                                (current_x as i32 + other_axis_b.0) as usize,
-                                (current_y as i32 + other_axis_b.1) as usize,
-                            ) {
-                                println!("Found b");
-                                let b_flows = flow(*b);
-                                if b_flows.contains(&other_axis_a) || b_flows.len() == 0 {
-                                    println!("Inserting b");
-                                    flows_from.insert(other_axis_b);
-                                }
-                            } else {
-                                // Edge
-                                flows_from.insert(other_axis_a);
-                            }
-
-                            if flows_from.len() != 1 {
-                                println!("More than 1 flow coming in: {:?}", flows_from);
-                                still_flowing = false;
-                                continue;
-                            }
-
-                            println!(
-                                "Found a corner. Flows: {:?} ---- current_flow: {:?}",
-                                flows_from, current_flow
-                            );
-
-                            let corner_character = flow_to_char([*flows_from.iter().next().unwrap(), negative_flow]);
-                            println!("{:?}, {:?}", flows_from, negative_flow);
-                            println!("{current_x}, {current_y}");
-                            grid.set(current_x, current_y, corner_character);
-                            component_added = true;
+                        if can_flow.len() == 0 {
                             still_flowing = false;
-                            println!("Inserting corner {corner_character}");
+                            continue;
+                        }
+
+                        let current_component_added =
+                            assign_point(current_x, current_y, flowing_in, can_flow, &mut grid);
+
+                        if current_component_added {
+                            still_flowing = false;
+                            component_added = true;
                         }
 
                         distance_traveled += 1;
-                        current_x = (current_x as i32 + current_flow.0) as usize;
-                        current_y = (current_y as i32 + current_flow.1) as usize;
+                        current_x = add_i32(current_x, current_flow.0);
+                        current_y = add_i32(current_y, current_flow.1);
                     }
                 }
             }
         }
-        println!("COMPONENT ADDED: {component_added}");
     }
 
     let mut total = 0;
-
-    println!("{grid}");
 
     for x in 0..side_length {
         for y in 0..side_length {
