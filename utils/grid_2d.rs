@@ -29,6 +29,30 @@ impl<T: Clone> Grid2D<T> {
             None => None,
         }
     }
+
+    pub fn get_neighbors_ortho(&self, x: usize, y: usize) -> Vec<&T> {
+        let mut neighbors: Vec<&T> = Vec::new();
+
+        for add_x in -1..2 {
+            if add_x == 0 || x as i32 + add_x < 0 {
+                continue;
+            }
+
+            for add_y in -1..2 {
+                if add_y == 0 || y as i32 + add_y < 0 {
+                    continue;
+                }
+
+                if let Some(coordinate) = self.get((x as i32 + add_x) as usize, (y as i32 + add_y) as usize) {
+                    neighbors.push(coordinate);
+                }
+
+                println!("{add_x}, {add_y}");
+            }
+        }
+
+        return neighbors;
+    }
 }
 
 impl<T: fmt::Display> fmt::Display for Grid2D<T> {
