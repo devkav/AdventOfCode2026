@@ -235,11 +235,17 @@ fn forms_loop(start: (usize, usize), grid: &Grid2D<char>, num_obstacles: usize) 
         }
 
         let next_direction = next_direction.unwrap();
-        current = (add_i32(current.0, next_direction.0), add_i32(current.1, next_direction.1));
+        current = (
+            add_i32(current.0, next_direction.0),
+            add_i32(current.1, next_direction.1),
+        );
         steps_taken += 1;
     }
 
-    return (true, visited.len() + num_obstacles == grid.height * grid.width);
+    return (
+        true,
+        visited.len() + num_obstacles == grid.height * grid.width,
+    );
 }
 
 fn add_components(grid: &mut Grid2D<char>) {
@@ -335,7 +341,7 @@ fn backtrack(grid: Grid2D<char>, num_obstacles: usize) -> Option<Grid2D<char>> {
     }
 
     if char_x == None || char_y == None {
-        if forms_loop((0,0), &grid, num_obstacles).1 {
+        if forms_loop((0, 0), &grid, num_obstacles).1 {
             return Some(grid);
         } else {
             return None;
