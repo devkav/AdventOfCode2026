@@ -204,19 +204,18 @@ fn get_num_obstacles(grid: &Grid2D<char>) -> usize {
     return total;
 }
 
-fn is_solution(grid: &Grid2D<char>, num_obstacles: usize) -> bool {
+fn forms_loop(start: (usize, usize), grid: &Grid2D<char>, num_obstacles: usize) -> (bool, bool) {
     let mut visited: HashSet<(usize, usize)> = HashSet::new();
-    let start = (0, 0);
     let mut current = start.clone();
-    let mut first = true;
+    let mut steps_taken = 0;
 
-    while current != (0, 0) || first {
+    while current != start || steps_taken == 0 {
         visited.insert(current);
 
         let point = grid.get(current.0, current.1);
 
         if point == None {
-            return false;
+            return (false, false);
         }
 
         let point = *point.unwrap();
@@ -224,20 +223,97 @@ fn is_solution(grid: &Grid2D<char>, num_obstacles: usize) -> bool {
         let next_direction = flows.iter().find(|next_flow| -> bool {
             let next_x = add_i32(current.0, next_flow.0);
             let next_y = add_i32(current.1, next_flow.1);
+            let valid_point = grid.get(next_x, next_y) != None;
+            let has_visited = visited.contains(&(next_x, next_y));
+            let is_start = steps_taken > 2 && next_x == start.0 && next_y == start.1;
 
-            return !visited.contains(&(next_x, next_y)) || (!first && next_x == start.0 && next_y == start.1);
+            return valid_point && (!has_visited || is_start);
         });
 
         if next_direction == None {
-            return false;
+            return (false, false);
         }
 
         let next_direction = next_direction.unwrap();
         current = (add_i32(current.0, next_direction.0), add_i32(current.1, next_direction.1));
-        first = false;
+        steps_taken += 1;
     }
 
-    return visited.len() + num_obstacles == grid.height * grid.width;
+    return (true, visited.len() + num_obstacles == grid.height * grid.width);
+}
+
+fn add_components(grid: &mut Grid2D<char>) {
+    let mut component_added = true;
+
+    while component_added {
+        component_added = false;
+
+        for x in 0..grid.width {
+            for y in 0..grid.height {
+                let point = *grid.get(x, y).unwrap();
+
+                if point == '.' {
+                    let (flowing_in, can_flow) = flows_at_point(x, y, grid);
+                    component_added =
+                        component_added || assign_point(x, y, flowing_in, can_flow, grid);
+                }
+
+                if !corner_point(point) && !trace(point) {
+                    continue;
+                }
+
+                let flows = flow(point);
+
+                for current_flow in flows {
+                    let mut distance_traveled = 1;
+                    let mut current_x = (x as i32 + current_flow.0) as usize;
+                    let mut current_y = (y as i32 + current_flow.1) as usize;
+                    let negative_flow = (current_flow.0 * -1, current_flow.1 * -1);
+                    let mut still_flowing = true;
+
+                    while still_flowing {
+                        let point = grid.get(current_x, current_y);
+
+                        if point == None || *point.unwrap() != '.' {
+                            still_flowing = false;
+                            continue;
+                        }
+
+                        let (flowing_in, can_flow) = flows_at_point(current_x, current_y, grid);
+                        let mut flowing_in = flowing_in;
+                        let mut can_flow = can_flow;
+
+                        if distance_traveled == 1 {
+                            if !can_flow.contains(&negative_flow) {
+                                can_flow.push(negative_flow);
+                            }
+
+                            if !flowing_in.contains(&negative_flow) {
+                                flowing_in.push(negative_flow);
+                            }
+                        }
+
+                        if can_flow.len() == 0 {
+                            still_flowing = false;
+                            continue;
+                        }
+
+                        let current_component_added =
+                            assign_point(current_x, current_y, flowing_in, can_flow, grid);
+
+                        if current_component_added {
+                            still_flowing = false;
+                            component_added = true;
+                        }
+
+                        distance_traveled += 1;
+                        current_x = add_i32(current_x, current_flow.0);
+                        current_y = add_i32(current_y, current_flow.1);
+                    }
+                }
+            }
+        }
+    }
 }
 
 fn backtrack(grid: Grid2D<char>, num_obstacles: usize) -> Option<Grid2D<char>> {
@@ -259,7 +335,7 @@ fn backtrack(grid: Grid2D<char>, num_obstacles: usize) -> Option<Grid2D<char>> {
     }
 
     if char_x == None || char_y == None {
-        if is_solution(&grid, num_obstacles) {
+        if forms_loop((0,0), &grid, num_obstacles).1 {
             return Some(grid);
         } else {
             return None;
@@ -275,12 +351,29 @@ fn backtrack(grid: Grid2D<char>, num_obstacles: usize) -> Option<Grid2D<char>> {
     } else if flowing_in.len() == 2 {
         let mut new_grid = clone_grid(&grid);
         assign_point(x, y, flowing_in, can_flow, &mut new_grid);
+        add_components(&mut new_grid);
+        let (loops, is_solution) = forms_loop((x, y), &new_grid, num_obstacles);
+        if loops && !is_solution {
+            return None;
+        }
+
         return backtrack(new_grid, num_obstacles);
     } else if flowing_in.len() == 1 {
-        for flow in can_flow {
-            let new_char = flow_to_char([flowing_in[0], flow]);
+        for flow in &can_flow {
+            if flowing_in[0] == *flow {
+                if !can_flow.contains(&(flow.0 * -1, flow.1 * -1)) {
+                    continue;
+                }
+            }
+
+            let new_char = flow_to_char([flowing_in[0], *flow]);
             let mut new_grid = clone_grid(&grid);
             new_grid.set(x, y, new_char);
+            add_components(&mut new_grid);
+            let (loops, is_solution) = forms_loop((x, y), &new_grid, num_obstacles);
+            if loops && !is_solution {
+                continue;
+            }
 
             if let Some(solution) = backtrack(new_grid, num_obstacles) {
                 return Some(solution);
@@ -291,9 +384,21 @@ fn backtrack(grid: Grid2D<char>, num_obstacles: usize) -> Option<Grid2D<char>> {
     } else if can_flow.len() > 0 {
         for i in 0..can_flow.len() {
             for j in i..can_flow.len() {
+                if i == j {
+                    if !can_flow.contains(&(can_flow[i].0 * -1, can_flow[i].1 * -1)) {
+                        continue;
+                    }
+                }
+
                 let new_char = flow_to_char([can_flow[i], can_flow[j]]);
                 let mut new_grid = clone_grid(&grid);
                 new_grid.set(x, y, new_char);
+                add_components(&mut new_grid);
+
+                let (loops, is_solution) = forms_loop((x, y), &new_grid, num_obstacles);
+                if loops && !is_solution {
+                    continue;
+                }
 
                 if let Some(solution) = backtrack(new_grid, num_obstacles) {
                     return Some(solution);
@@ -326,78 +431,7 @@ pub fn run(input: &str) -> usize {
         }
     }
 
-    let mut component_added = true;
-
-    while component_added {
-        component_added = false;
-
-        for x in 0..side_length {
-            for y in 0..side_length {
-                let point = *grid.get(x, y).unwrap();
-
-                if point == '.' {
-                    let (flowing_in, can_flow) = flows_at_point(x, y, &grid);
-                    component_added =
-                        component_added || assign_point(x, y, flowing_in, can_flow, &mut grid);
-                }
-
-                if !corner_point(point) && !trace(point) {
-                    continue;
-                }
-
-                let flows = flow(point);
-
-                for current_flow in flows {
-                    let mut distance_traveled = 1;
-                    let mut current_x = (x as i32 + current_flow.0) as usize;
-                    let mut current_y = (y as i32 + current_flow.1) as usize;
-                    let negative_flow = (current_flow.0 * -1, current_flow.1 * -1);
-                    let mut still_flowing = true;
-
-                    while still_flowing {
-                        let point = grid.get(current_x, current_y);
-
-                        if point == None || *point.unwrap() != '.' {
-                            still_flowing = false;
-                            continue;
-                        }
-
-                        let (flowing_in, can_flow) = flows_at_point(current_x, current_y, &grid);
-                        let mut flowing_in = flowing_in;
-                        let mut can_flow = can_flow;
-
-                        if distance_traveled == 1 {
-                            if !can_flow.contains(&negative_flow) {
-                                can_flow.push(negative_flow);
-                            }
-
-                            if !flowing_in.contains(&negative_flow) {
-                                flowing_in.push(negative_flow);
-                            }
-                        }
-
-                        if can_flow.len() == 0 {
-                            still_flowing = false;
-                            continue;
-                        }
-
-                        let current_component_added =
-                            assign_point(current_x, current_y, flowing_in, can_flow, &mut grid);
-
-                        if current_component_added {
-                            still_flowing = false;
-                            component_added = true;
-                        }
-
-                        distance_traveled += 1;
-                        current_x = add_i32(current_x, current_flow.0);
-                        current_y = add_i32(current_y, current_flow.1);
-                    }
-                }
-            }
-        }
-    }
-
+    add_components(&mut grid);
     let num_obstacles = get_num_obstacles(&grid);
     let solution = backtrack(grid, num_obstacles).unwrap();
 
