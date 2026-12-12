@@ -98,7 +98,6 @@ pub fn run(input: &str) -> usize {
     let height = height_counter;
     regions.push(Grid2D::new(height, width.unwrap(), '.'));
 
-
     let mut region = 0;
     let mut y = 0;
 
